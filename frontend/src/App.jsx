@@ -28,17 +28,24 @@ function App() {
 
   return (
     <Routes>
-      {/* Racine : l'accueil personnalisé est réservé aux comptes connectés.
-          Un visiteur est envoyé vers la carte, en accès libre. */}
+      {/* Racine protégée : accueil accessible uniquement si connecté. */}
       <Route
         path="/"
         element={
-          tokenStore.getAccess() ? <Home /> : <Navigate to="/map" replace />
+          <RequireAuth>
+            <Home />
+          </RequireAuth>
         }
       />
-      {/* Carte interactive : accès libre (consultation). Le calcul d'itinéraire,
-          le signalement et les fonctions personnelles demandent une connexion. */}
-      <Route path="/map" element={<MapPage />} />
+      {/* Carte interactive (Sprint 2), protégée comme le reste de l'app. */}
+      <Route
+        path="/map"
+        element={
+          <RequireAuth>
+            <MapPage />
+          </RequireAuth>
+        }
+      />
       {/* Signalement d'incident (FC2). */}
       <Route
         path="/signaler"
