@@ -18,9 +18,8 @@ PRIM_URL = (
 PARIS_TZ = ZoneInfo("Europe/Paris")
 PRIM_DATETIME_FORMAT = "%Y%m%dT%H%M%S"
 
-# Correspondance entre les modes du profil de mobilité (users.models)
-# et les modes exposés par PRIM. Vélo, voiture et marche n'ont pas de
-# perturbations de réseau : ils sont volontairement absents.
+# Correspondance entre les modes du profil (users.models) et ceux de PRIM.
+# Vélo, voiture et marche n'ont pas de perturbations réseau : ils sont absents.
 MODE_MAPPING = {
     "bus": {"bus", "noctilien"},
     "rail": {"metro", "rer", "tram", "train", "transilien", "ter", "funicular"},

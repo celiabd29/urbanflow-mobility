@@ -17,21 +17,16 @@ PRIM_JOURNEYS_URL = (
     "https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia/journeys"
 )
 
-# Nombre de perturbations détaillées renvoyées par section. Une ligne comme le
-# RER A en cumule des dizaines (pannes d'ascenseur pour l'essentiel) : on
-# expose les plus graves et on donne le total.
+# Perturbations détaillées par section. Une ligne comme le RER A en cumule des
+# dizaines (surtout des ascenseurs) : on montre les plus graves + le total.
 MAX_DISRUPTIONS_PER_SECTION = 3
 MAX_JOURNEYS = 4
 
-# Séparer les pannes d'équipement du reste est indispensable : sur un trajet
-# Gare de Lyon -> La Défense, 75 des 77 signalements du RER A sont des pannes
-# d'ascenseur. Annoncer « 77 perturbations » laisserait croire à un trafic
-# fortement dégradé alors qu'il est normal.
-#
-# Le tri repose sur le texte car les champs structurés ne discriminent rien :
-# IDFM étiquette tous ces signalements en 'SIGNIFICANT_DELAYS', tous 'active',
-# et quasiment tous à la même priorité. C'est une heuristique assumée, faute
-# de métadonnée exploitable dans le flux.
+# On sépare les pannes d'équipement du reste : sur Gare de Lyon -> La Défense,
+# 75 des 77 signalements du RER A sont des ascenseurs. Afficher « 77 » ferait
+# croire à un trafic très dégradé alors qu'il est normal.
+# Le tri se fait sur le texte : IDFM met tout en 'SIGNIFICANT_DELAYS', 'active'
+# et quasi la même priorité, donc les champs structurés ne distinguent rien.
 ACCESSIBILITY_PATTERN = re.compile(
     r"ascenseur|escalator|élévateur|elevateur|escalier m[ée]canique", re.IGNORECASE
 )
@@ -74,9 +69,8 @@ def _normalise_section(section, disruptions_by_id):
     display = section.get("display_informations") or {}
     coordinates = _to_leaflet((section.get("geojson") or {}).get("coordinates"))
 
-    # La longueur vit dans les propriétés du GeoJSON, pour toutes les sections
-    # y compris le transport en commun. Indispensable au calcul d'empreinte
-    # carbone, qui raisonne en distance et non en durée.
+    # La longueur est dans les propriétés du GeoJSON (toutes sections, transport
+    # en commun compris). On en a besoin pour l'empreinte, qui va en distance.
     properties = ((section.get("geojson") or {}).get("properties") or [{}])[0]
 
     common = {
@@ -146,9 +140,8 @@ def _normalise_journey(journey, disruptions_by_id):
             seen.setdefault(disruption["id"], disruption)
     journey_disruptions = sorted(seen.values(), key=lambda item: item["priority"])
 
-    # Navitia ne renvoie aucune distance totale : on somme celle des sections.
-    # Les sections d'attente et de correspondance n'en portent pas, d'où le
-    # repli sur 0 plutôt qu'une somme qui échouerait sur un None.
+    # Navitia ne donne pas de distance totale : on somme les sections. Celles
+    # d'attente/correspondance n'en ont pas, d'où le repli sur 0 (sinon None).
     distance_m = sum(section["distance_m"] or 0 for section in sections)
 
     return {

@@ -138,13 +138,10 @@ def admin_user_detail_view(request, pk):
         target.save(update_fields=["is_active", "is_staff"])
         # On renvoie le détail à jour.
 
-    # Détail (GET, ou réponse du PATCH) : profil + habitudes AGRÉGÉES seulement.
-    #
-    # RGPD (minimisation) : l'admin ne voit volontairement PAS le détail des
-    # trajets (départ / arrivée / date), qui révélerait le domicile, le travail
-    # et les déplacements d'une personne. Seuls des totaux et une répartition par
-    # mode sont exposés, ce qui suffit à « consulter les habitudes » sans exposer
-    # les lieux fréquentés.
+    # Détail (GET ou réponse du PATCH) : profil + habitudes agrégées seulement.
+    # RGPD (minimisation) : l'admin ne voit pas le détail des trajets
+    # (départ/arrivée/date), qui révélerait les lieux fréquentés. On expose juste
+    # des totaux et la répartition par mode, ce qui suffit à voir les habitudes.
     trajets = list(Trajet.objects.filter(user=target))
     totals = Trajet.objects.filter(user=target).aggregate(
         count=Count("id"),

@@ -206,8 +206,8 @@ def monthly_summary_view(request):
         trajets.filter(date_trajet__gte=previous_start, date_trajet__lt=start)
     )
 
-    # Évolution du CO₂ économisé. Sans mois précédent, la comparaison n'a pas
-    # de sens : on renvoie None plutôt qu'un trompeur +100 %.
+    # Évolution du CO₂ économisé. Sans mois précédent, on renvoie None plutôt
+    # qu'un +100 % qui n'aurait pas de sens.
     previous_saved = previous["co2_economise_g"]
     if previous_saved > 0:
         evolution = round(

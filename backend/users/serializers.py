@@ -5,8 +5,7 @@ from rest_framework import serializers
 
 from .models import TRANSPORT_MODES, USAGE_FREQUENCIES
 
-# On récupère le modèle User actif via get_user_model() plutôt que de
-# l'importer directement : c'est la bonne pratique quand on a un User custom.
+# get_user_model() plutôt qu'un import direct, car on a un User personnalisé.
 User = get_user_model()
 
 
@@ -45,11 +44,9 @@ def validate_transport_preferences_payload(value):
             {"modes": "La liste des modes contient des doublons."}
         )
 
-    # La fréquence est facultative : le défaut du modèle est None et l'écran
-    # Profil ne l'édite pas (on n'y modifie que les modes). On refuse donc
-    # seulement une valeur *renseignée mais invalide*, pas son absence, sinon
-    # tout utilisateur dont la fréquence n'a jamais été définie serait incapable
-    # de modifier ses modes de transport.
+    # La fréquence est facultative (l'écran Profil ne l'édite pas). On refuse
+    # seulement une valeur fournie mais invalide, pas son absence, sinon un
+    # compte sans fréquence ne pourrait plus modifier ses modes.
     frequency = value.get("frequency")
     if frequency is not None and frequency not in USAGE_FREQUENCIES:
         raise serializers.ValidationError(
@@ -91,9 +88,8 @@ class UserSerializer(serializers.ModelSerializer):
             "is_staff",
             "is_superuser",
         )
-        # Ces champs sont en lecture seule : on ne les modifie pas via ce
-        # serializer. is_staff/is_superuser en particulier ne doivent JAMAIS
-        # être modifiables par l'utilisateur lui-même (élévation de privilège).
+        # Champs en lecture seule. is_staff/is_superuser surtout : un utilisateur
+        # ne doit jamais pouvoir se les donner (élévation de privilège).
         read_only_fields = ("id", "email", "is_staff", "is_superuser")
 
     def validate_transport_preferences(self, value):

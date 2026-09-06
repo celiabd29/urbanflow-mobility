@@ -6,8 +6,8 @@ from django.conf import settings
 ORS_BASE = 'https://api.openrouteservice.org'
 TIMEOUT = 10  # secondes
 
-# Liste blanche de profils : on refuse toute autre valeur pour ne pas
-# relayer n'importe quoi vers l'API externe.
+# Profils autorisés : on refuse le reste pour ne pas relayer n'importe quoi
+# vers l'API externe.
 ALLOWED_PROFILES = {
     'foot-walking',     # marche
     'cycling-regular',  # vélo
@@ -33,16 +33,14 @@ def _headers():
     return {'Authorization': key, 'Content-Type': 'application/json'}
 
 
-# Point de biais du géocodage : centre de Paris. Sans lui, une adresse ambiguë
-# (« Rue de l'Église », « 8 rue de la fontaine »...) peut être résolue vers une
-# commune lointaine plutôt que vers la région parisienne visée par l'app.
+# Biais du géocodage vers le centre de Paris : sans ça, une adresse ambiguë
+# (« Rue de l'Église »...) peut tomber sur une commune lointaine.
 PARIS_FOCUS = (2.3522, 48.8566)  # (lon, lat)
 
-# Emprise (bounding box) de l'Île-de-France, avec une marge. L'app ne couvre que
-# cette région (transport en commun PRIM, Vélib') : sans cette restriction, une
-# adresse portant un nom présent ailleurs (« rue de la Gare » à Lille) pouvait
-# être résolue dans le nord de la France, envoyant l'itinéraire hors zone (et
-# faisant échouer PRIM en 404). On borne donc les résultats à l'Île-de-France.
+# Emprise Île-de-France (avec marge). L'app ne couvre que cette région (PRIM,
+# Vélib'). Sans cette limite, une « rue de la Gare » pouvait tomber à Lille et
+# envoyer l'itinéraire dans le nord (et faire échouer PRIM en 404). On borne
+# donc les résultats à l'Île-de-France.
 IDF_BBOX = {
     'min_lon': 1.40,
     'min_lat': 48.10,
