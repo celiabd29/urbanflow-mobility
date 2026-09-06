@@ -99,6 +99,13 @@ class User(AbstractUser):
         blank=True,
     )
 
+    # RGPD : date d'acceptation de la politique de confidentialité, renseignée à
+    # l'inscription. Sert de preuve de consentement (null pour les comptes créés
+    # avant la mise en place de cette obligation).
+    privacy_policy_accepted_at = models.DateTimeField(
+        _("privacy policy accepted at"), null=True, blank=True
+    )
+
     # Django doit utiliser l'email pour l'authentification.
     USERNAME_FIELD = "email"
     # Plus besoin de lister "email" ici puisqu'il est déjà USERNAME_FIELD.

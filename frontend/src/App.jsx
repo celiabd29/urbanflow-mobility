@@ -12,6 +12,7 @@ import Trips from '@/pages/Trips'
 import Profile from '@/pages/Profile'
 import ReportIncident from '@/pages/ReportIncident'
 import AdminDashboard from '@/pages/AdminDashboard'
+import PrivacyPolicy from '@/pages/PrivacyPolicy'
 
 // Garde d'authentification : sans token, on renvoie vers /login.
 function RequireAuth({ children }) {
@@ -92,6 +93,8 @@ function App() {
       />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      {/* Politique de confidentialité (RGPD) : publique. */}
+      <Route path="/confidentialite" element={<PrivacyPolicy />} />
       {/* Tableau de bord d'administration : l'écran redirige lui-même les
           non-admins (403 de l'API). */}
       <Route

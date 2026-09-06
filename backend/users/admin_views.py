@@ -17,9 +17,6 @@ from carbon.services import EMISSION_FACTORS
 
 User = get_user_model()
 
-# Derniers trajets montrés dans le détail d'un utilisateur.
-RECENT_TRIPS = 10
-
 
 def _user_summary(user):
     """Ligne de liste : identité, statut et statistiques agrégées."""
@@ -141,25 +138,19 @@ def admin_user_detail_view(request, pk):
         target.save(update_fields=["is_active", "is_staff"])
         # On renvoie le détail à jour.
 
-    # Détail (GET, ou réponse du PATCH) : profil + habitudes + derniers trajets.
+    # Détail (GET, ou réponse du PATCH) : profil + habitudes AGRÉGÉES seulement.
+    #
+    # RGPD (minimisation) : l'admin ne voit volontairement PAS le détail des
+    # trajets (départ / arrivée / date), qui révélerait le domicile, le travail
+    # et les déplacements d'une personne. Seuls des totaux et une répartition par
+    # mode sont exposés, ce qui suffit à « consulter les habitudes » sans exposer
+    # les lieux fréquentés.
     trajets = list(Trajet.objects.filter(user=target))
     totals = Trajet.objects.filter(user=target).aggregate(
         count=Count("id"),
         co2=Sum("co2_economise"),
         dist=Sum("distance_km"),
     )
-    recent = [
-        {
-            "id": t.id,
-            "date_trajet": t.date_trajet,
-            "depart": t.depart,
-            "arrivee": t.arrivee,
-            "distance_km": round(t.distance_km, 2),
-            "co2_economise_g": round(t.co2_economise, 1),
-            "modes_utilises": t.modes_utilises,
-        }
-        for t in sorted(trajets, key=lambda x: x.date_trajet, reverse=True)[:RECENT_TRIPS]
-    ]
 
     prefs = target.transport_preferences or {}
     return Response(
@@ -178,6 +169,5 @@ def admin_user_detail_view(request, pk):
             "co2_saved_g": round(totals["co2"] or 0, 1),
             "distance_km": round(totals["dist"] or 0, 2),
             "par_mode": _per_mode(trajets),
-            "recent_trips": recent,
         }
     )

@@ -27,6 +27,8 @@ function fillForm({ password, password2 }) {
   fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), {
     target: { value: password2 },
   })
+  // Consentement RGPD requis pour que la soumission atteigne l'API.
+  fireEvent.click(screen.getByRole('checkbox'))
 }
 
 describe('Register', () => {
@@ -50,6 +52,26 @@ describe('Register', () => {
 
     expect(
       await screen.findByText('Les mots de passe ne correspondent pas.'),
+    ).toBeInTheDocument()
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it('refuse la soumission sans accepter la politique de confidentialité', async () => {
+    renderRegister()
+    // On remplit sans cocher la case de consentement.
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'nouveau@urbanflow.fr' },
+    })
+    fireEvent.change(screen.getByLabelText('Mot de passe'), {
+      target: { value: 'MotDePasse2026!' },
+    })
+    fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), {
+      target: { value: 'MotDePasse2026!' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /créer mon compte/i }))
+
+    expect(
+      await screen.findByText('Vous devez accepter la politique de confidentialité.'),
     ).toBeInTheDocument()
     expect(api.post).not.toHaveBeenCalled()
   })

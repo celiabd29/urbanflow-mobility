@@ -319,23 +319,12 @@ export default function AdminDashboard() {
                           {detail.distance_km.toFixed(1).replace('.', ',')} km
                         </p>
 
-                        {detail.recent_trips.length > 0 && (
-                          <>
-                            <p className="mt-3 text-xs font-semibold text-slate-700">
-                              Derniers trajets
-                            </p>
-                            <ul className="mt-1.5 flex flex-col gap-1">
-                              {detail.recent_trips.map((t) => (
-                                <li key={t.id} className="text-xs text-slate-600">
-                                  <span className="text-slate-400">
-                                    {formatDate(t.date_trajet)} ·{' '}
-                                  </span>
-                                  {(t.depart || 'Départ') + ' → ' + (t.arrivee || 'Arrivée')}
-                                </li>
-                              ))}
-                            </ul>
-                          </>
-                        )}
+                        {/* RGPD (minimisation) : on n'affiche pas le détail des
+                            trajets (départ / arrivée), seulement les agrégats. */}
+                        <p className="mt-3 text-[11px] italic text-slate-400">
+                          Le détail des trajets n&apos;est pas accessible (respect
+                          de la vie privée).
+                        </p>
                       </>
                     )}
                   </div>

@@ -58,11 +58,13 @@ class RegisterView(generics.CreateAPIView):
         )
 
 
-class MeView(generics.RetrieveUpdateAPIView):
+class MeView(generics.RetrieveUpdateDestroyAPIView):
     """
     Profil de l'utilisateur connecté.
     - GET  : consulter son profil.
     - PATCH/PUT : mettre à jour ses infos (dont transport_preferences).
+    - DELETE : supprimer son compte (droit à l'effacement, RGPD). Les trajets
+      liés sont supprimés en cascade ; les signalements sont anonymisés.
     Protégé : nécessite un token JWT valide.
     """
 

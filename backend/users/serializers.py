@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import TRANSPORT_MODES, USAGE_FREQUENCIES
@@ -119,6 +120,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         required=True,
         style={"input_type": "password"},
     )
+    # RGPD : acceptation de la politique de confidentialité, obligatoire.
+    accept_privacy = serializers.BooleanField(write_only=True, required=True)
 
     class Meta:
         model = User
@@ -129,6 +132,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "transport_preferences",
+            "accept_privacy",
         )
         # transport_preferences reste optionnel à l'inscription (valeur par défaut sinon).
         extra_kwargs = {
@@ -147,13 +151,25 @@ class RegisterSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"password": "The two password fields didn't match."}
             )
+        # Le consentement doit être explicitement donné (case cochée).
+        if not attrs.get("accept_privacy"):
+            raise serializers.ValidationError(
+                {"accept_privacy": "Vous devez accepter la politique de confidentialité."}
+            )
         return attrs
 
     def create(self, validated_data):
         # On retire password2 : il ne sert qu'à la validation, pas à la création.
         validated_data.pop("password2")
+        # accept_privacy ne se stocke pas tel quel : on enregistre la DATE
+        # d'acceptation, qui fait office de preuve de consentement.
+        validated_data.pop("accept_privacy", None)
         # On extrait le mot de passe pour le passer à create_user (qui le hache).
         password = validated_data.pop("password")
         # create_user (notre manager) gère l'email + le hachage du mot de passe.
-        user = User.objects.create_user(password=password, **validated_data)
+        user = User.objects.create_user(
+            password=password,
+            privacy_policy_accepted_at=timezone.now(),
+            **validated_data,
+        )
         return user

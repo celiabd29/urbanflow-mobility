@@ -149,6 +149,7 @@ class RegisterTokenTests(APITestCase):
                 "password": "Str0ng!Pass99",
                 "password2": "Str0ng!Pass99",
                 "first_name": "Nouveau",
+                "accept_privacy": True,
             },
             format="json",
         )
@@ -166,6 +167,7 @@ class RegisterTokenTests(APITestCase):
                 "email": "direct@urbanflow.app",
                 "password": "Str0ng!Pass99",
                 "password2": "Str0ng!Pass99",
+                "accept_privacy": True,
             },
             format="json",
         )
@@ -179,6 +181,56 @@ class RegisterTokenTests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+class PrivacyConsentTests(APITestCase):
+    """RGPD : l'inscription exige l'acceptation de la politique de confidentialité."""
+
+    def _payload(self, **overrides):
+        data = {
+            "email": "consent@urbanflow.app",
+            "password": "Str0ng!Pass99",
+            "password2": "Str0ng!Pass99",
+            "accept_privacy": True,
+        }
+        data.update(overrides)
+        return data
+
+    def test_register_refused_without_consent(self):
+        response = self.client.post(
+            reverse("users:register"), self._payload(accept_privacy=False), format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(User.objects.filter(email="consent@urbanflow.app").exists())
+
+    def test_register_records_consent_date(self):
+        response = self.client.post(
+            reverse("users:register"), self._payload(), format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        user = User.objects.get(email="consent@urbanflow.app")
+        self.assertIsNotNone(user.privacy_policy_accepted_at)
+
+
+class AccountDeletionTests(APITestCase):
+    """RGPD : l'utilisateur peut supprimer son compte (droit à l'effacement)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="aeffacer@urbanflow.app", password="Str0ng!Pass99"
+        )
+
+    def test_delete_requires_authentication(self):
+        response = self.client.delete(reverse("users:me"))
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_user_can_delete_own_account(self):
+        self.client.force_authenticate(self.user)
+        response = self.client.delete(reverse("users:me"))
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(
+            User.objects.filter(email="aeffacer@urbanflow.app").exists()
+        )
 
 
 class LoginThrottleTests(APITestCase):

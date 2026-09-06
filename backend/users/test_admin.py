@@ -76,7 +76,9 @@ class AdminApiTests(APITestCase):
         self.assertEqual(row["trips_count"], 1)
         self.assertEqual(row["co2_saved_g"], 1180.0)
 
-    def test_detail_includes_modes_and_recent_trips(self):
+    def test_detail_exposes_aggregates_but_not_trip_details(self):
+        # RGPD (minimisation) : l'admin voit les agrégats par mode, mais PAS le
+        # détail des trajets (départ / arrivée), qui révélerait les lieux.
         Trajet.objects.create(
             user=self.member,
             depart="A",
@@ -89,8 +91,9 @@ class AdminApiTests(APITestCase):
         self.auth("boss@urbanflow.app")
         data = self.client.get(self.detail_url(self.member)).data
         self.assertEqual(data["trips_count"], 1)
-        self.assertEqual(len(data["recent_trips"]), 1)
         self.assertEqual(data["par_mode"][0]["mode"], "bike")
+        # Le détail des trajets ne doit plus être exposé.
+        self.assertNotIn("recent_trips", data)
 
     # --- Actions ---
     def test_staff_can_suspend_member(self):

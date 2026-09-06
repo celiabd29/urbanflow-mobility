@@ -132,6 +132,14 @@ export default function Login() {
           S&apos;inscrire
         </Link>
       </p>
+      <p className="pt-3 text-center text-xs text-muted-foreground">
+        <Link
+          to="/confidentialite"
+          className="font-medium text-[#0F7B58] transition hover:opacity-80"
+        >
+          Politique de confidentialité
+        </Link>
+      </p>
     </div>
   )
 }

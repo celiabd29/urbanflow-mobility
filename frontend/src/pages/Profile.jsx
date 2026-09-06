@@ -13,6 +13,7 @@ import {
   Route as RouteIcon,
   ShieldCheck,
   TrainFront,
+  Trash2,
 } from 'lucide-react'
 import api, { tokenStore } from '@/lib/api'
 import { formatCo2 } from '@/lib/carbon'
@@ -47,6 +48,9 @@ export default function Profile() {
   // défaut (elles réclament la permission du navigateur).
   const [notifsEnabled, setNotifsEnabled] = useState(notificationsPreferred)
   const [notifHint, setNotifHint] = useState('')
+  // Suppression de compte (droit à l'effacement) : confirmation en deux temps.
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   function toggleGeolocation() {
     const next = !geoEnabled
@@ -169,6 +173,23 @@ export default function Profile() {
   function logout() {
     tokenStore.clear()
     navigate('/login')
+  }
+
+  // Droit à l'effacement (RGPD) : supprime le compte et les données associées
+  // côté serveur (trajets en cascade), puis déconnecte et renvoie vers /login.
+  async function deleteAccount() {
+    setError('')
+    setDeleting(true)
+    try {
+      await api.delete('/auth/me/')
+      tokenStore.clear()
+      navigate('/login')
+    } catch (err) {
+      const message = extractError(err, 'Suppression impossible. Réessayez.')
+      if (message) setError(message)
+      setDeleting(false)
+      setConfirmDelete(false)
+    }
   }
 
   const initials = (me?.first_name?.[0] || me?.email?.[0] || '?').toUpperCase()
@@ -413,6 +434,74 @@ export default function Profile() {
           <LogOut className="size-4" aria-hidden="true" />
           Déconnexion
         </button>
+
+        {/* Données personnelles (RGPD) : politique + droit à l'effacement. */}
+        <section className="mt-8">
+          <h2 className="text-base font-semibold text-slate-900">
+            Données personnelles
+          </h2>
+          <Link
+            to="/confidentialite"
+            className="mt-3 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3.5 shadow-sm transition hover:border-slate-200"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#0F7B58]/10">
+              <ShieldCheck className="size-4 text-[#0F7B58]" aria-hidden="true" />
+            </span>
+            <span className="flex-1 text-sm font-medium text-slate-800">
+              Politique de confidentialité
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-slate-500" aria-hidden="true" />
+          </Link>
+
+          {confirmDelete ? (
+            <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+              <p className="text-sm font-semibold text-red-800">
+                Supprimer définitivement votre compte ?
+              </p>
+              <p className="mt-1 text-xs text-red-700">
+                Vos trajets et votre profil seront effacés. Cette action est
+                irréversible.
+              </p>
+              <div className="mt-3 flex gap-3">
+                <button
+                  type="button"
+                  onClick={deleteAccount}
+                  disabled={deleting}
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  {deleting ? 'Suppression…' : 'Supprimer'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={deleting}
+                  className="flex h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition hover:border-slate-300 disabled:opacity-60"
+                >
+                  Annuler
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-red-100 bg-white px-4 py-3.5 text-left shadow-sm transition hover:border-red-200"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-50">
+                <Trash2 className="size-4 text-red-600" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-red-700">
+                  Supprimer mon compte
+                </span>
+                <span className="block text-[11px] text-slate-500">
+                  Efface définitivement vos données
+                </span>
+              </span>
+            </button>
+          )}
+        </section>
       </div>
 
       <BottomNav />

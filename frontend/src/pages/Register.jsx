@@ -18,6 +18,9 @@ export default function Register() {
   })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  // Consentement RGPD : l'inscription exige d'accepter la politique de
+  // confidentialité (case cochée + acceptation enregistrée côté serveur).
+  const [accept, setAccept] = useState(false)
 
   // Fabrique un handler onChange pour une clé donnée du formulaire.
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -30,11 +33,19 @@ export default function Register() {
       setError('Les mots de passe ne correspondent pas.')
       return
     }
+    if (!accept) {
+      setError('Vous devez accepter la politique de confidentialité.')
+      return
+    }
     setLoading(true)
     try {
       // L'inscription renvoie désormais une paire de tokens : on connecte
       // l'utilisateur directement, sans passer par l'écran de connexion.
-      const { data } = await api.post('/auth/register/', form)
+      // accept_privacy enregistre le consentement (date) côté serveur.
+      const { data } = await api.post('/auth/register/', {
+        ...form,
+        accept_privacy: true,
+      })
       tokenStore.set(data)
       navigate('/onboarding/mobility')
     } catch (err) {
@@ -181,10 +192,30 @@ export default function Register() {
           </div>
         </div>
 
+        {/* Consentement RGPD : obligatoire pour créer un compte. */}
+        <label className="mt-1 flex items-start gap-3 text-xs leading-relaxed text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={accept}
+            onChange={(e) => setAccept(e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 rounded border-border text-primary accent-[#1D9E75]"
+          />
+          <span>
+            J&apos;ai lu et j&apos;accepte la{' '}
+            <Link
+              to="/confidentialite"
+              className="font-semibold text-[#0F7B58] underline transition hover:opacity-80"
+            >
+              politique de confidentialité
+            </Link>
+            .
+          </span>
+        </label>
+
         <Button
           type="submit"
           disabled={loading}
-          className="mt-3 h-13 rounded-2xl bg-primary text-base font-semibold text-primary-foreground shadow-[0_12px_28px_-10px_rgba(29,158,117,0.8)] hover:bg-primary/90"
+          className="mt-2 h-13 rounded-2xl bg-primary text-base font-semibold text-primary-foreground shadow-[0_12px_28px_-10px_rgba(29,158,117,0.8)] hover:bg-primary/90"
         >
           {loading ? 'Création…' : 'Créer mon compte'}
         </Button>
