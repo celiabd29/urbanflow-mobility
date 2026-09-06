@@ -31,8 +31,7 @@ export default function MobilityProfile() {
   const [loading, setLoading] = useState(false)
 
   function toggleMode(value) {
-    // Toute correction efface le message d'erreur : le garder affiché alors
-    // que l'utilisateur vient de corriger serait trompeur.
+    // Dès que l'utilisateur corrige, on efface le message d'erreur.
     setError('')
     setModes((current) =>
       current.includes(value)

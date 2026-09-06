@@ -1,9 +1,8 @@
 import { CloudOff } from 'lucide-react'
 
 /**
- * Badge discret signalant que les données affichées viennent du cache local
- * (réseau indisponible) : l'utilisateur voit qu'il ne regarde pas forcément
- * l'état le plus récent.
+ * Petit badge qui signale que les données viennent du cache local (réseau
+ * indisponible), donc pas forcément à jour.
  */
 export default function OfflineBadge({ className = '' }) {
   return (

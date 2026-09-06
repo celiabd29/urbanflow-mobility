@@ -101,8 +101,7 @@ export default function Home() {
     }
   }, [])
 
-  // Sans prénom renseigné, on se rabat sur l'identifiant de l'email, avec une
-  // majuscule : « jury » afficherait autrement une salutation bâclée.
+  // Sans prénom, on prend le début de l'email et on met une majuscule.
   const fallback = me?.email?.split('@')[0] || ''
   const firstName =
     me?.first_name || (fallback && fallback[0].toUpperCase() + fallback.slice(1))

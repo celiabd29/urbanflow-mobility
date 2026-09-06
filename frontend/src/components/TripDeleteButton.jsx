@@ -2,11 +2,9 @@ import { useState } from 'react'
 import { Loader2, Trash2 } from 'lucide-react'
 
 /**
- * Bouton de suppression d'un trajet, avec confirmation en deux temps intégrée.
- *
- * Conçu pour fonctionner y compris à l'intérieur d'un <Link> (accueil) : chaque
- * clic stoppe la propagation et empêche la navigation. `onConfirm` doit
- * renvoyer une promesse (l'appel réseau de suppression).
+ * Bouton de suppression d'un trajet, avec confirmation en deux temps.
+ * Marche aussi dans un <Link> (accueil) : chaque clic stoppe la propagation pour
+ * ne pas naviguer. `onConfirm` renvoie une promesse (l'appel de suppression).
  */
 export default function TripDeleteButton({ onConfirm, className = '' }) {
   const [confirming, setConfirming] = useState(false)
@@ -22,8 +20,8 @@ export default function TripDeleteButton({ onConfirm, className = '' }) {
     setBusy(true)
     try {
       await onConfirm()
-      // En cas de succès le composant est généralement démonté (le trajet
-      // disparaît de la liste) : inutile de remettre l'état à zéro.
+      // En cas de succès le trajet disparaît (composant démonté) : pas besoin
+      // de réinitialiser l'état.
     } catch {
       // Échec : on revient à l'état initial pour permettre une nouvelle tentative.
       setBusy(false)

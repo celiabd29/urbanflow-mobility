@@ -1,21 +1,17 @@
-// Réglage de confidentialité : notifications de perturbations sur les lignes
-// de l'utilisateur. Choix propre à l'appareil (localStorage), désactivé par
-// défaut : les notifications exigent une permission explicite du navigateur.
-//
-// Une notification n'est envoyée que pour une perturbation encore jamais
-// signalée sur cet appareil (déduplication par identifiant), pour ne pas
-// répéter la même alerte à chaque ouverture de l'app.
+// Notifications de perturbations, stockées par appareil (localStorage).
+// Désactivées par défaut : il faut la permission du navigateur.
+// On ne notifie qu'une perturbation jamais vue sur cet appareil (dédup par id),
+// sinon on répéterait la même alerte à chaque ouverture.
 const PREF_KEY = 'uf_notifications_enabled'
 const SEEN_KEY = 'uf_notified_disruptions'
-// Borne le journal des perturbations déjà notifiées, pour ne pas grossir sans fin.
+// On garde au plus 200 ids déjà notifiés pour que le journal ne gonfle pas.
 const SEEN_LIMIT = 200
 
 export function supportsNotifications() {
   return typeof window !== 'undefined' && 'Notification' in window
 }
 
-// Préférence brute, indépendante de la permission : pilote l'affichage de
-// l'interrupteur (l'utilisateur a demandé les notifications).
+// Préférence seule (sans regarder la permission) : sert à afficher l'interrupteur.
 export function notificationsPreferred() {
   try {
     return localStorage.getItem(PREF_KEY) === 'true'
@@ -24,8 +20,7 @@ export function notificationsPreferred() {
   }
 }
 
-// Actives seulement si l'utilisateur les a demandées ET que le navigateur a
-// bien accordé la permission : sinon on n'essaie jamais d'en afficher.
+// Actives seulement si demandées ET permission accordée par le navigateur.
 export function isNotificationsEnabled() {
   return (
     notificationsPreferred() &&
@@ -56,7 +51,7 @@ export function disableNotifications() {
   try {
     localStorage.setItem(PREF_KEY, 'false')
   } catch {
-    // Sans effet : la valeur par défaut (désactivé) s'applique.
+    // Pas grave : par défaut c'est déjà désactivé.
   }
 }
 
@@ -72,12 +67,12 @@ function writeSeen(seen) {
   try {
     localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-SEEN_LIMIT)))
   } catch {
-    // Sans effet : au pire une perturbation pourra être re-notifiée.
+    // Au pire, une perturbation pourra être notifiée deux fois.
   }
 }
 
-// Affiche la notification via le service worker si possible (nécessaire sur
-// mobile), sinon via l'API Notification de la page.
+// Affiche via le service worker si possible (obligatoire sur mobile),
+// sinon via l'API Notification de la page.
 function showNotification(title, options) {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready
@@ -86,7 +81,7 @@ function showNotification(title, options) {
         try {
           new Notification(title, options)
         } catch {
-          // Environnement sans notification de page : on abandonne en silence.
+          // Pas de notif possible ici : on laisse tomber.
         }
       })
     return
@@ -94,7 +89,7 @@ function showNotification(title, options) {
   try {
     new Notification(title, options)
   } catch {
-    // Idem : rien à faire, l'utilisateur verra les perturbations dans l'app.
+    // Pareil : tant pis, les perturbations restent visibles dans l'app.
   }
 }
 

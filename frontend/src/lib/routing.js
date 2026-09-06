@@ -74,9 +74,9 @@ export function formatDuration(seconds) {
 }
 
 /** Extrait un message lisible d'une erreur axios (DRF renvoie { detail }). */
-// Traductions des messages backend en anglais (SimpleJWT + validateurs Django,
-// locale en-us) vers des messages clairs en français. Les messages déjà en
-// français côté API passent tels quels (aucun motif ne les capte).
+// Le backend (SimpleJWT + Django, locale en-us) renvoie des messages en anglais.
+// On les traduit en français ; ceux déjà en français ne matchent aucun motif et
+// passent tels quels.
 const MESSAGES_FR = [
   [/no active account/i, 'Email ou mot de passe incorrect.'],
   [/already exists/i, 'Cet email est déjà utilisé.'],
@@ -95,13 +95,11 @@ function toFrench(raw) {
 }
 
 /**
- * Transforme une erreur axios en message clair pour l'utilisateur (français).
- *
- * - Annulation volontaire -> null (l'appelant n'affiche rien).
- * - Panne réseau (pas de réponse) -> message de connexion.
- * - Réponse serveur -> on extrait le message ({detail} ou {champ: [msg]}),
- *   on le traduit s'il est en anglais, sinon on le montre tel quel ; à défaut,
- *   le fallback contextuel.
+ * Transforme une erreur axios en message français pour l'utilisateur.
+ * - Annulation volontaire -> null (on n'affiche rien).
+ * - Pas de réponse (réseau coupé) -> message de connexion.
+ * - Réponse serveur -> on prend {detail} ou {champ: [msg]}, traduit si besoin,
+ *   sinon le fallback passé en argument.
  */
 export function extractError(err, fallback = 'Une erreur est survenue.') {
   if (err?.name === 'CanceledError') return null // annulation volontaire

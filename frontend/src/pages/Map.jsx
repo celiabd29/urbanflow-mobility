@@ -29,9 +29,9 @@ import {
   getProfiles,
 } from '@/lib/routing'
 
-// --- Correctif indispensable avec un bundler (Vite) ---
-// Leaflet construit les URL de ses images de marqueur par défaut à partir du
-// chemin du CSS. Avec Vite, ces chemins ne résolvent pas -> marqueurs invisibles.
+// --- Correctif Leaflet avec Vite ---
+// Leaflet déduit les URL de ses images de marqueur depuis le chemin du CSS.
+// Avec Vite ces chemins ne résolvent pas, d'où des marqueurs invisibles.
 delete L.Icon.Default.prototype._getIconUrl
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: markerIcon2x,
@@ -42,10 +42,8 @@ L.Icon.Default.mergeOptions({
 const PARIS = [48.8566, 2.3522]
 const ROUTE_COLOR = '#1d9e75' // vert primaire UrbanFlow
 
-// Au rejeu d'un trajet, certains libellés stockés ne sont pas des adresses
-// géocodables : « Ma position » (la géoloc au moment du trajet) ou un libellé
-// vide. Les géocoder donnerait un point aberrant (une commune homonyme au
-// hasard), on les ignore donc et l'utilisateur redéfinit ce point.
+// On ne géocode pas « Ma position » (la géoloc du moment) ni un libellé vide :
+// ça donnerait un point au hasard. L'utilisateur redéfinit ce point à la main.
 function isGeocodableLabel(label) {
   return Boolean(label) && label.trim().toLowerCase() !== 'ma position'
 }
@@ -56,17 +54,13 @@ function isGeocodableLabel(label) {
 // pas incluse ici.
 const COLLAPSED_HEIGHT = 236
 
-/**
- * Hauteur du cran étendu.
- *
- * Plafonnée à 62 % : au-delà, il ne restait qu'une bande d'environ 70 px de
- * carte, insuffisante pour cadrer le tracé et ses pastilles A/B, le point de
- * départ finissait sous le panneau. Le contenu défile de toute façon.
- */
+// Hauteur du cran étendu. Plafonnée à 62 % : au-delà, il reste trop peu de carte
+// pour cadrer le tracé, et le point de départ passe sous le panneau. De toute
+// façon le contenu défile.
 function expandedHeight() {
   const viewport = typeof window === 'undefined' ? 812 : window.innerHeight
-  // Le plancher est indispensable : sur un écran court, le calcul pouvait
-  // retomber à la hauteur du cran réduit, et le tap n'ouvrait alors plus rien.
+  // Plancher nécessaire : sur un petit écran le calcul pouvait retomber à la
+  // hauteur du cran réduit, et le tap n'ouvrait plus rien.
   return Math.max(
     COLLAPSED_HEIGHT + 140,
     Math.min(Math.round(viewport * 0.62), viewport - 200),
@@ -151,12 +145,8 @@ function RecenterMap({ position, disabled }) {
   return null
 }
 
-/**
- * Cadre la carte sur le tracé, en réservant la place du panneau bas.
- *
- * Sans cette réserve, le point d'arrivée se retrouve masqué sous le panneau.
- * Le recadrage est relancé à chaque changement de cran.
- */
+// Cadre la carte sur le tracé en gardant la place du panneau bas, sinon le point
+// d'arrivée passe dessous. Relancé à chaque changement de cran.
 function FitRoute({ coordinates, bottomInset }) {
   const map = useMap()
 
@@ -164,14 +154,13 @@ function FitRoute({ coordinates, bottomInset }) {
     if (!coordinates?.length) return
 
     const mapHeight = map.getSize().y
-    // Leaflet cadre les coordonnées, pas les pastilles A/B qui les surmontent :
-    // sans cette réserve, le point A passait sous le panneau en cran étendu.
+    // Leaflet cadre les coordonnées, pas les pastilles A/B au-dessus : sans cette
+    // marge, le point A passait sous le panneau en cran étendu.
     const MARKER = 32
     const topInset = 100 + MARKER // barre de recherche flottante
     const bottom = Math.min(
       bottomInset + MARKER,
-      // Une bande trop fine empêcherait tout cadrage : on la garde viable,
-      // quitte à dézoomer davantage.
+      // On garde une bande minimale, quitte à dézoomer plus.
       Math.max(0, mapHeight - topInset - 72),
     )
 
@@ -402,11 +391,10 @@ export default function MapPage() {
       .catch(() => setProfiles(withoutWheelchair(Object.keys(PROFILE_LABELS))))
   }, [])
 
-  // Présélection du mode selon la préférence principale du profil (F1) : au
-  // chargement, on ouvre la carte sur le mode favori (modes[0]) plutôt que sur
-  // « À pied ». On ne le fait pas si l'accueil a déjà imposé un mode (?mode=)
-  // ni après un choix manuel, et une seule fois. Comportement par défaut
-  // conservé si aucune préférence n'est enregistrée (nouveau compte).
+  // Au chargement, on ouvre la carte sur le mode favori du profil (modes[0])
+  // au lieu de « À pied ». Une seule fois, et pas si l'accueil a imposé un mode
+  // (?mode=) ou si l'utilisateur a déjà changé de mode. Sans préférence, on
+  // garde le mode par défaut.
   useEffect(() => {
     if (modeFromHome || prefApplied.current) return
     const controller = new AbortController()
@@ -482,9 +470,8 @@ export default function MapPage() {
   // par /map, qui recharge de toute façon les incidents au montage.)
   useEffect(() => onPendingChanged(loadIncidents), [loadIncidents])
 
-  // Hors ligne au chargement : on restitue le dernier itinéraire calculé
-  // (figé) pour que la carte ne soit pas vide. En ligne, comportement normal
-  // le calcul d'itinéraire (ORS/PRIM) reste un appel réseau.
+  // Hors ligne au chargement : on réaffiche le dernier itinéraire (figé) pour ne
+  // pas laisser la carte vide. En ligne, le calcul reste un appel réseau.
   useEffect(() => {
     if (navigator.onLine) return
     let active = true
@@ -581,11 +568,8 @@ export default function MapPage() {
     return () => controller.abort()
   }, [activeRoute, profile])
 
-  /**
-   * Calcule l'itinéraire. Le mode est passé explicitement pour que le
-   * changement de mode depuis le résultat recalcule avec la bonne valeur,
-   * sans dépendre de la propagation du state.
-   */
+  // Calcule l'itinéraire. On passe le mode en argument pour qu'un changement de
+  // mode depuis le résultat recalcule avec la bonne valeur, sans attendre le state.
   const calculate = useCallback(
     async (wantedProfile) => {
       if (!from || !to) {
@@ -620,9 +604,8 @@ export default function MapPage() {
     [from, to],
   )
 
-  // Une fois les adresses du trajet rejoué géocodées, on lance le recalcul,
-  // exactement comme un nouveau calcul manuel (l'utilisateur peut ensuite le
-  // suivre, navigation pas à pas comprise).
+  // Une fois les adresses du trajet rejoué géocodées, on relance le calcul comme
+  // un calcul manuel (l'utilisateur peut ensuite le suivre en navigation).
   useEffect(() => {
     if (pendingReplayCalc && from && to && phase === 'search') {
       setPendingReplayCalc(false)
@@ -639,8 +622,8 @@ export default function MapPage() {
     if (phase === 'result') calculate(value)
   }
 
-  // Démarre le trajet : enregistre l'empreinte carbone ET entre en navigation
-  // pas à pas (les deux, comme demandé).
+  // Démarre le trajet : enregistre l'empreinte carbone et lance la navigation
+  // pas à pas.
   async function handleStart() {
     setError('')
     const segments = routeToSegments(activeRoute, profile)
@@ -655,7 +638,7 @@ export default function MapPage() {
       setNavigating(true)
     }
 
-    // Enregistrement du trajet + empreinte (fonctionnalité conservée).
+    // Enregistrement du trajet + empreinte.
     if (segments.length > 0) {
       setSaving(true)
       try {

@@ -1,12 +1,10 @@
-// Réglage de confidentialité : autoriser l'app à utiliser la géolocalisation.
-// Stocké par appareil (localStorage), car c'est un choix propre au navigateur
-// et à l'appareil. Activé par défaut (comportement actuel) ; l'utilisateur peut
-// le désactiver, auquel cas l'app ne demande jamais la position.
+// Autorisation de la géoloc, stockée par appareil (localStorage).
+// Activée par défaut ; si on la coupe, l'app ne demande plus la position.
 const KEY = 'uf_geolocation_enabled'
 
 export function isGeolocationEnabled() {
   try {
-    // Défaut activé : seule la valeur explicite 'false' désactive.
+    // Seul 'false' désactive ; tout le reste (y compris l'absence) = activé.
     return localStorage.getItem(KEY) !== 'false'
   } catch {
     return true
@@ -17,6 +15,6 @@ export function setGeolocationEnabled(enabled) {
   try {
     localStorage.setItem(KEY, enabled ? 'true' : 'false')
   } catch {
-    // Stockage indisponible : sans effet, la valeur par défaut s'applique.
+    // Pas de stockage dispo : on reste sur la valeur par défaut.
   }
 }

@@ -12,15 +12,11 @@ import { maybeNotifyDisruptions } from '@/lib/notifications'
 const MAX_VISIBLE = 3
 
 /**
- * Alerte de perturbations, avec deux portées possibles.
- *
- * - Portée « itinéraire » (prop `routeDisruptions`) : réservée aux trajets en
- *   transport en commun. Ces itinéraires contiennent des lignes, donc on sait
- *   réellement quelles perturbations les concernent.
- * - Portée « profil » (par défaut) : pour les trajets ORS (vélo, marche,
- *   voiture), qui ne contiennent aucune ligne. On ne peut alors rien affirmer
- *   sur l'itinéraire lui-même, seulement sur les modes déclarés par
- *   l'utilisateur, et le libellé le dit.
+ * Alerte de perturbations, deux portées :
+ * - « itinéraire » (prop `routeDisruptions`) : trajets transit, qui contiennent
+ *   des lignes, donc on sait quelles perturbations les concernent.
+ * - « profil » (par défaut) : trajets ORS (vélo/marche/voiture), sans ligne.
+ *   On ne parle alors que des modes du profil, et le libellé le précise.
  */
 export default function DisruptionAlert({
   routeDisruptions = null,

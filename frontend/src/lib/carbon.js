@@ -20,9 +20,8 @@ export async function deleteTrajet(id) {
 }
 
 /**
- * Empreinte d'un trajet sans l'enregistrer.
- * Sert à afficher l'économie dès le calcul de l'itinéraire, comme aide au
- * choix du mode, les facteurs ADEME restent côté serveur.
+ * Empreinte d'un trajet sans l'enregistrer : affiche l'économie dès le calcul
+ * de l'itinéraire, pour comparer les modes. Les facteurs ADEME restent au serveur.
  */
 export async function estimateFootprint(segments, { signal } = {}) {
   const { data } = await api.post(

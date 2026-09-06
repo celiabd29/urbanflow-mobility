@@ -28,7 +28,7 @@ export async function saveCache(key, value) {
     const db = await getDB()
     await db.put(STORE, { value, savedAt: Date.now() }, key)
   } catch {
-    // Le cache est un bonus, jamais un point de rupture.
+    // Si l'écriture échoue, tant pis : le cache n'est pas vital.
   }
 }
 

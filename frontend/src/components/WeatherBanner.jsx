@@ -31,13 +31,8 @@ const CONDITION_ICONS = {
 // Au-delà, le vent devient un facteur réel pour un cycliste (~36 km/h).
 const STRONG_WIND_MS = 10
 
-/**
- * Météo au point de départ, avec un avertissement quand les conditions
- * peuvent peser sur le choix du mode.
- *
- * L'avertissement informe sans jamais bloquer : l'utilisateur reste libre de
- * partir à vélo sous la pluie.
- */
+// Météo au point de départ, avec un avertissement quand le temps peut peser sur
+// le choix du mode. C'est indicatif : ça ne bloque jamais rien.
 export default function WeatherBanner({ point, profile }) {
   const [report, setReport] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -66,7 +61,7 @@ export default function WeatherBanner({ point, profile }) {
 
   if (!point) return null
 
-  // Une météo absente ne doit pas encombrer l'écran : on reste discret.
+  // Pas de météo : on n'affiche rien plutôt que d'encombrer l'écran.
   if (error) {
     return (
       <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">

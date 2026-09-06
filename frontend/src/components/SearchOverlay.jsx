@@ -17,8 +17,8 @@ function AddressField({ id, placeholder, query, setQuery, point, setPoint, onErr
       return
     }
 
-    // AbortController + délai : on annule la requête précédente à chaque frappe,
-    // ce qui évite qu'une réponse lente écrase une réponse plus récente.
+    // AbortController + délai : à chaque frappe on annule la requête précédente,
+    // pour qu'une réponse lente n'écrase pas une plus récente.
     const controller = new AbortController()
     const timer = setTimeout(async () => {
       setSearching(true)
@@ -89,13 +89,9 @@ function AddressField({ id, placeholder, query, setQuery, point, setPoint, onErr
   )
 }
 
-/**
- * Zone 2 : recherche d'adresses, en surimpression de la carte.
- *
- * Deux visages selon l'état de l'écran. En saisie, les deux champs sont
- * dépliés ; une fois l'itinéraire calculé, seule la destination reste, sur une
- * seule ligne, comme sur la maquette écran 4, la carte reprend la place.
- */
+// Recherche d'adresses par-dessus la carte. Deux états : en saisie, les deux
+// champs sont dépliés ; une fois l'itinéraire calculé, on ne garde que la
+// destination sur une ligne pour rendre la place à la carte.
 export default function SearchOverlay({
   phase,
   fromQuery,

@@ -1,7 +1,6 @@
-// Transforme un itinéraire (ORS marche/vélo/voiture OU transit PRIM) en une
-// liste d'étapes de navigation homogène, consommée par la bannière et la liste
-// de navigation. Aucune instruction n'est recalculée : on structure ce que les
-// APIs renvoient déjà (steps ORS, sections PRIM).
+// Met un itinéraire (ORS marche/vélo/voiture ou transit PRIM) au même format
+// d'étapes, utilisé par la bannière et la liste de navigation. On ne recalcule
+// rien : on réorganise juste ce que les APIs renvoient (steps ORS, sections PRIM).
 
 const TRANSIT_TITLES = {
   walking: 'Marche',

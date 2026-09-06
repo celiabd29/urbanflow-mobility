@@ -6,7 +6,7 @@ export async function getAdminUsers({ signal } = {}) {
   return data
 }
 
-/** Détail d'un compte : profil, habitudes par mode, derniers trajets. */
+/** Détail d'un compte : profil et habitudes par mode (agrégées, sans trajets). */
 export async function getAdminUser(id, { signal } = {}) {
   const { data } = await api.get(`/admin/users/${id}/`, { signal })
   return data

@@ -91,8 +91,8 @@ export default function Profile() {
         if (message) setError(message)
       })
 
-    // Deux sources : le total exact de trajets vient de l'historique,
-    // le CO₂ du bilan mensuel. On n'invente pas de total sur la vie entière.
+    // Deux sources : le nombre de trajets vient de l'historique, le CO₂ du
+    // bilan du mois.
     Promise.all([
       api.get('/carbon/historique/', { signal: controller.signal }),
       api.get('/carbon/resume/', { signal: controller.signal }),
@@ -115,7 +115,7 @@ export default function Profile() {
       ? modes.filter((mode) => mode !== value)
       : [...modes, value]
 
-    // Le serveur refuse une liste vide : on évite un aller-retour perdant.
+    // Le serveur refuse une liste vide : on bloque avant d'appeler l'API.
     if (next.length === 0) {
       setError('Gardez au moins un mode de transport.')
       return

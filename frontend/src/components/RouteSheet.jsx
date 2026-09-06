@@ -7,10 +7,9 @@ import WeatherBanner from '@/components/WeatherBanner'
 import { formatCo2 } from '@/lib/carbon'
 import { PROFILE_LABELS, formatDistance, formatDuration } from '@/lib/routing'
 
-// Le panneau se pose à bottom: NAV_HEIGHT, juste au-dessus de la barre de
-// navigation. On prend une valeur un peu INFÉRIEURE à la hauteur réelle de la
-// barre (~75 px) pour que le panneau la chevauche de quelques pixels (masqués,
-// la barre est au-dessus) : ainsi aucun interstice ne laisse voir la carte.
+// Le panneau se pose à bottom: NAV_HEIGHT, juste au-dessus de la barre de nav.
+// On met un peu MOINS que la hauteur réelle de la barre (~75 px) pour que le
+// panneau la chevauche : pas d'interstice qui laisserait voir la carte.
 export const NAV_HEIGHT = 70
 
 /** Sélecteur de mode, partagé par les deux états du panneau. */
@@ -36,13 +35,8 @@ function ProfileChips({ profiles, profile, onChange, disabled }) {
   )
 }
 
-/**
- * Zone 3 : panneau bas réductible, posé sur la carte.
- *
- * Deux crans seulement, basculés au tap sur la poignée : un drag continu
- * entrerait en conflit avec le défilement interne et le déplacement de la
- * carte, pour un gain limité.
- */
+// Panneau bas réductible, posé sur la carte. Deux crans seulement, basculés au
+// tap sur la poignée : un drag continu gênerait le scroll interne et la carte.
 export default function RouteSheet({
   phase,
   expanded,
@@ -90,8 +84,8 @@ export default function RouteSheet({
       </button>
 
       <div
-        // min-h-0 : indispensable pour qu'un conteneur flex-1 puisse se
-        // rétrécir et défiler au lieu de pousser le pied hors du panneau.
+        // min-h-0 : nécessaire pour qu'un flex-1 puisse rétrécir et défiler au
+        // lieu de pousser le pied hors du panneau.
         className="min-h-0 flex-1 overflow-y-auto px-6 pb-4"
       >
         {/* --- Bandeau de tête : ce qui reste visible en cran réduit --- */}
