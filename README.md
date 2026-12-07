@@ -4,7 +4,7 @@ Application web progressive (PWA) de mobilité urbaine : planification d'itinér
 multimodaux, suivi de l'empreinte carbone et signalement collaboratif d'incidents.
 
 Projet réalisé dans le cadre du titre RNCP 36146 (Concepteur Développeur de Solutions
-Digitales). L'application est déployée sur Railway et fonctionne aussi hors ligne
+Digitales). L'application fonctionne aussi hors ligne
 (service worker + cache) une fois installée.
 
 ## Fonctionnalités
@@ -41,7 +41,7 @@ Fonctionnalités transverses :
 | Cartographie | Leaflet + OpenStreetMap |
 | APIs externes | OpenRouteService, PRIM (Île-de-France Mobilités), Vélib', JCDecaux, OpenWeatherMap |
 | Tests | Django TestCase (backend), Vitest + React Testing Library (frontend) |
-| Hébergement | Railway (frontend, backend, base de données) |
+| Hébergement | Vercel (frontend et API), Neon (PostgreSQL) |
 
 ## Structure du dépôt
 
@@ -54,7 +54,7 @@ Fonctionnalités transverses :
 
 ## Prérequis
 
-- Python 3.9 et pip (backend)
+- Python 3.9 à 3.12 et pip (backend ; 3.12 en production)
 - Node.js >= 22.12 et npm (frontend)
 
 ## Lancer en local
@@ -94,7 +94,8 @@ Côté backend (voir `backend/.env.example` pour le détail) :
 | `SECRET_KEY` | Clé secrète Django. Obligatoire en production (le démarrage échoue sans elle). |
 | `DEBUG` | `True` en développement, `False` (défaut) en production. |
 | `ALLOWED_HOSTS` | Domaines autorisés, séparés par des virgules. |
-| `DATABASE_URL` | Connexion PostgreSQL (injectée par Railway). |
+| `DATABASE_URL` | Connexion PostgreSQL (Neon en production). |
+| `FRONTEND_URL` | Adresse du frontend en ligne, autorisée par CORS. |
 | `ORS_API_KEY` | OpenRouteService (itinéraires vélo / marche / voiture). |
 | `VELIB_PRIM_API_KEY` | API PRIM (transport en commun + perturbations + Vélib'). |
 | `JCDECAUX_API_KEY` | Vélos en libre-service JCDecaux. |
@@ -138,15 +139,14 @@ Préfixe commun : `/api/`. L'authentification se fait par token JWT (en-tête
 
 ## Déploiement
 
-Le dépôt est déployé sur Railway (frontend, backend et PostgreSQL sur la même
-infrastructure). Le backend applique les migrations et recrée le compte de
-démonstration au démarrage (voir `backend/Procfile`).
+Deux projets Vercel (`frontend/` et `backend/`) et une base PostgreSQL Neon.
+Les migrations et le compte de démonstration sont appliqués à chaque déploiement.
+La marche à suivre est dans [DEPLOIEMENT.md](DEPLOIEMENT.md).
 
 ## Liens
 
-- Application : https://urbanflow-mobility.up.railway.app
-- API : https://urbanflow-mobility-production.up.railway.app
-- Django Admin : https://urbanflow-mobility-production.up.railway.app/admin/
+- Application : [À PRÉCISER]
+- API : [À PRÉCISER]
 
 Un compte de démonstration (`jury@urbanflow.fr`) est disponible ; son mot de passe
 figure dans le dossier technique remis au jury.
