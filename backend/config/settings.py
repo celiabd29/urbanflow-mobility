@@ -48,7 +48,7 @@ if not SECRET_KEY:
         raise ImproperlyConfigured(
             "La variable d'environnement SECRET_KEY est absente. Elle est "
             "obligatoire en production : définissez-la sur l'hébergeur "
-            "(Railway) avant de démarrer l'application."
+            "avant de démarrer l'application."
         )
 
 # Hôtes autorisés : liste explicite (anti Host-header injection), pilotée par
@@ -68,6 +68,18 @@ ALLOWED_HOSTS = [
 _railway_domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN')
 if _railway_domain and _railway_domain not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(_railway_domain)
+
+# Même principe sur Vercel, qui fournit les domaines du déploiement.
+_vercel_domains = [
+    os.environ[name]
+    for name in (
+        'VERCEL_URL',
+        'VERCEL_BRANCH_URL',
+        'VERCEL_PROJECT_PRODUCTION_URL',
+    )
+    if os.environ.get(name)
+]
+ALLOWED_HOSTS += [d for d in _vercel_domains if d not in ALLOWED_HOSTS]
 
 
 
@@ -145,9 +157,13 @@ if os.environ.get('DATABASE_URL'):
     DATABASES = {
         'default': dj_database_url.parse(
             os.environ['DATABASE_URL'],
-            conn_max_age=600,  # connexions persistantes
+            # Sur Vercel (fonctions éphémères), c'est le pooler de Neon qui
+            # garde les connexions ouvertes ; ailleurs on les réutilise.
+            conn_max_age=0 if os.environ.get('VERCEL') else 600,
         )
     }
+    # Requis derrière un pooler en mode transaction (Neon).
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
     DATABASE_SOURCE = 'DATABASE_URL'
 elif os.environ.get('PGDATABASE'):
     DATABASES = {
@@ -239,7 +255,13 @@ STORAGES = {
         'BACKEND': 'django.core.files.storage.FileSystemStorage',
     },
     'staticfiles': {
-        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+        # Sur Vercel, les statiques sont servis par son CDN, qui attend le
+        # stockage standard de Django.
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage'
+            if os.environ.get('VERCEL')
+            else 'whitenoise.storage.CompressedStaticFilesStorage'
+        ),
     },
 }
 
@@ -273,13 +295,20 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:5173",
     "https://urbanflow-mobility.up.railway.app",
 ]
+# Adresse(s) du frontend en ligne (Vercel), séparées par des virgules.
+CORS_ALLOWED_ORIGINS += [
+    url.strip().rstrip('/')
+    for url in os.environ.get('FRONTEND_URL', '').split(',')
+    if url.strip()
+]
 
-# CSRF derrière le proxy Railway.
+# CSRF derrière le proxy de l'hébergeur.
 # Le domaine du backend doit être déclaré comme origine de confiance, sinon
 # le POST de connexion à l'admin échoue en « CSRF verification failed ».
 CSRF_TRUSTED_ORIGINS = ["https://urbanflow-mobility-production.up.railway.app"]
+CSRF_TRUSTED_ORIGINS += [f"https://{domain}" for domain in _vercel_domains]
 
-# Railway termine le TLS en amont et transmet la requête en HTTP interne :
+# L'hébergeur termine le TLS en amont et transmet la requête en HTTP interne :
 # sans cet en-tête, Django la croit non sécurisée et rejette le cookie CSRF.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
@@ -289,7 +318,7 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 if not DEBUG:
     # Force la redirection HTTP -> HTTPS. Pas de boucle de redirection : le
     # SECURE_PROXY_SSL_HEADER ci-dessus indique déjà à Django que la requête
-    # d'origine est bien en HTTPS (TLS terminé par le proxy Railway).
+    # d'origine est bien en HTTPS (TLS terminé par le proxy).
     SECURE_SSL_REDIRECT = True
     # Cookies de session et CSRF transmis uniquement via HTTPS.
     SESSION_COOKIE_SECURE = True
